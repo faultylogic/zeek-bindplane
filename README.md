@@ -47,7 +47,7 @@ Zeek sensor
     └─ batch + memory_limiter
         │
         ▼
-  BindPlane OP  (192.168.1.190:4317)
+  BindPlane OP  (http://192.168.1.190:4317)  ← same instance as drone-simulator
         │
         ▼
   Dynatrace

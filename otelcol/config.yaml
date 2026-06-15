@@ -497,11 +497,18 @@ processors:
     limit_percentage: 75
     spike_limit_percentage: 25
 
+  # ── Resource: set service.name to match drone-simulator convention ─────────
+  resource/zeek:
+    attributes:
+      - key: service.name
+        value: zeek
+        action: upsert
+
 exporters:
-  otlp/bindplane:
-    endpoint: "192.168.1.190:4317"
-    tls:
-      insecure: true
+  # Matches the drone-simulator pattern: HTTP OTLP on port 4317
+  otlphttp/bindplane:
+    endpoint: "http://192.168.1.190:4317"
+    headers: {}
     sending_queue:
       enabled: true
       num_consumers: 4
@@ -530,110 +537,110 @@ service:
 
     logs/zeek_conn:
       receivers: [filelog/zeek_conn]
-      processors: [memory_limiter, transform/zeek_semantic, transform/zeek_conn_enrich, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, transform/zeek_conn_enrich, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_dns:
       receivers: [filelog/zeek_dns]
-      processors: [memory_limiter, transform/zeek_semantic, transform/zeek_dns_enrich, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, transform/zeek_dns_enrich, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_http:
       receivers: [filelog/zeek_http]
-      processors: [memory_limiter, transform/zeek_semantic, transform/zeek_http_enrich, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, transform/zeek_http_enrich, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_ssl:
       receivers: [filelog/zeek_ssl]
-      processors: [memory_limiter, transform/zeek_semantic, transform/zeek_ssl_enrich, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, transform/zeek_ssl_enrich, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_x509:
       receivers: [filelog/zeek_x509]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_files:
       receivers: [filelog/zeek_files]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_ssh:
       receivers: [filelog/zeek_ssh]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_ftp:
       receivers: [filelog/zeek_ftp]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_smtp:
       receivers: [filelog/zeek_smtp]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_dhcp:
       receivers: [filelog/zeek_dhcp]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_ntp:
       receivers: [filelog/zeek_ntp]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_rdp:
       receivers: [filelog/zeek_rdp]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_tunnel:
       receivers: [filelog/zeek_tunnel]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_weird:
       receivers: [filelog/zeek_weird]
-      processors: [memory_limiter, transform/zeek_semantic, transform/zeek_weird_severity, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, transform/zeek_weird_severity, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_notice:
       receivers: [filelog/zeek_notice]
-      processors: [memory_limiter, transform/zeek_semantic, transform/zeek_notice_severity, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, transform/zeek_notice_severity, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_pe:
       receivers: [filelog/zeek_pe]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_kerberos:
       receivers: [filelog/zeek_kerberos]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_ntlm:
       receivers: [filelog/zeek_ntlm]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_dce_rpc:
       receivers: [filelog/zeek_dce_rpc]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_ldap:
       receivers: [filelog/zeek_ldap]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_quic:
       receivers: [filelog/zeek_quic]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
 
     logs/zeek_capture_loss:
       receivers: [filelog/zeek_capture_loss]
-      processors: [memory_limiter, transform/zeek_semantic, batch]
-      exporters: [otlp/bindplane]
+      processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]

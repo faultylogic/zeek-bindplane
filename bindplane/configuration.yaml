@@ -99,10 +99,11 @@ spec:
             - set(severity_number, SEVERITY_NUMBER_WARN) where attributes["zeek_log_type"] == "notice" or attributes["zeek_log_type"] == "weird"
 
   destinations:
+    # HTTP OTLP on port 4317 — matches drone-simulator's BindPlane instance
     - name: bindplane-otlp
-      type: otlp
+      type: otlphttp
       parameters:
         - name: endpoint
-          value: "192.168.1.190:4317"
-        - name: tls_insecure
-          value: true
+          value: "http://192.168.1.190:4317"
+        - name: service_name
+          value: "zeek"
