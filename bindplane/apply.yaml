@@ -406,9 +406,9 @@ spec:
 apiVersion: bindplane.observiq.com/v2
 kind: Configuration
 metadata:
-  name: zeek-logs
+  name: zeekFlow
   labels:
-    configuration: zeek-logs
+    configuration: zeekFlow
     platform: zeek
 spec:
   sources:
@@ -535,4 +535,4 @@ spec:
 
   selector:
     matchLabels:
-      configuration: zeek-logs
+      configuration: zeekFlow
