@@ -1,0 +1,538 @@
+# BindPlane resources for Zeek log ingestion
+# Apply with: bindplane apply -f bindplane/apply.yaml
+---
+# ── Processors ────────────────────────────────────────────────────────────────
+
+apiVersion: bindplane.observiq.com/v1
+kind: Processor
+metadata:
+  name: zeek-resource
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        resource/zeek:
+          attributes:
+            - key: service.name
+              value: zeek
+              action: upsert
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Processor
+metadata:
+  name: zeek-semantic
+spec:
+  type: transform:1
+  parameters:
+    - name: telemetry_type
+      value: Logs
+    - name: statements
+      value:
+        - set(attributes["network.transport"], attributes["proto"]) where attributes["proto"] != nil
+        - set(attributes["source.address"], attributes["id.orig_h"]) where attributes["id.orig_h"] != nil
+        - set(attributes["source.port"], Int(attributes["id.orig_p"])) where attributes["id.orig_p"] != nil
+        - set(attributes["destination.address"], attributes["id.resp_h"]) where attributes["id.resp_h"] != nil
+        - set(attributes["destination.port"], Int(attributes["id.resp_p"])) where attributes["id.resp_p"] != nil
+        - replace_all_patterns(attributes, "value", "^-$", "")
+        - set(attributes["zeek.uid"], attributes["uid"]) where attributes["uid"] != nil
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Processor
+metadata:
+  name: zeek-conn-enrich
+spec:
+  type: transform:1
+  parameters:
+    - name: telemetry_type
+      value: Logs
+    - name: conditions
+      value:
+        - attributes["zeek_log_type"] == "conn"
+    - name: statements
+      value:
+        - set(attributes["network.bytes"], Int(attributes["orig_bytes"]) + Int(attributes["resp_bytes"])) where attributes["orig_bytes"] != nil and attributes["resp_bytes"] != nil
+        - set(attributes["network.packets"], Int(attributes["orig_pkts"]) + Int(attributes["resp_pkts"])) where attributes["orig_pkts"] != nil and attributes["resp_pkts"] != nil
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Processor
+metadata:
+  name: zeek-dns-enrich
+spec:
+  type: transform:1
+  parameters:
+    - name: telemetry_type
+      value: Logs
+    - name: conditions
+      value:
+        - attributes["zeek_log_type"] == "dns"
+    - name: statements
+      value:
+        - set(attributes["dns.question.name"], attributes["query"]) where attributes["query"] != nil
+        - set(attributes["dns.question.type"], attributes["qtype_name"]) where attributes["qtype_name"] != nil
+        - set(attributes["dns.response_code"], attributes["rcode_name"]) where attributes["rcode_name"] != nil
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Processor
+metadata:
+  name: zeek-http-enrich
+spec:
+  type: transform:1
+  parameters:
+    - name: telemetry_type
+      value: Logs
+    - name: conditions
+      value:
+        - attributes["zeek_log_type"] == "http"
+    - name: statements
+      value:
+        - set(attributes["http.request.method"], attributes["method"]) where attributes["method"] != nil
+        - set(attributes["url.full"], Concat(["http://", attributes["host"], attributes["uri"]], "")) where attributes["host"] != nil and attributes["uri"] != nil
+        - set(attributes["http.response.status_code"], Int(attributes["status_code"])) where attributes["status_code"] != nil
+        - set(attributes["user_agent.original"], attributes["user_agent"]) where attributes["user_agent"] != nil
+        - set(attributes["http.request.body.size"], Int(attributes["request_body_len"])) where attributes["request_body_len"] != nil
+        - set(attributes["http.response.body.size"], Int(attributes["response_body_len"])) where attributes["response_body_len"] != nil
+        - set(span_id, SpanID(attributes["span_id"])) where attributes["span_id"] != nil and attributes["span_id"] != ""
+        - set(trace_id, TraceID(attributes["trace_id"])) where attributes["trace_id"] != nil and attributes["trace_id"] != ""
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Processor
+metadata:
+  name: zeek-ssl-enrich
+spec:
+  type: transform:1
+  parameters:
+    - name: telemetry_type
+      value: Logs
+    - name: conditions
+      value:
+        - attributes["zeek_log_type"] == "ssl"
+    - name: statements
+      value:
+        - set(attributes["tls.version"], attributes["version"]) where attributes["version"] != nil
+        - set(attributes["tls.cipher"], attributes["cipher"]) where attributes["cipher"] != nil
+        - set(attributes["server.address"], attributes["server_name"]) where attributes["server_name"] != nil
+        - set(attributes["tls.established"], attributes["established"]) where attributes["established"] != nil
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Processor
+metadata:
+  name: zeek-notice-severity
+spec:
+  type: transform:1
+  parameters:
+    - name: telemetry_type
+      value: Logs
+    - name: conditions
+      value:
+        - attributes["zeek_log_type"] == "notice" or attributes["zeek_log_type"] == "weird"
+    - name: statements
+      value:
+        - set(severity_number, SEVERITY_NUMBER_WARN)
+        - set(severity_text, "WARN")
+
+---
+# ── Sources ───────────────────────────────────────────────────────────────────
+
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-conn
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_conn:
+          include: [/opt/zeek/logs/current/conn.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,proto,service,duration,orig_bytes,resp_bytes,conn_state,local_orig,local_resp,missed_bytes,history,orig_pkts,orig_ip_bytes,resp_pkts,resp_ip_bytes,tunnel_parents"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "conn"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-dns
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_dns:
+          include: [/opt/zeek/logs/current/dns.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,proto,trans_id,rtt,query,qclass,qclass_name,qtype,qtype_name,rcode,rcode_name,AA,TC,RD,RA,Z,answers,TTLs,rejected"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "dns"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-http
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_http:
+          include: [/opt/zeek/logs/current/http.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,trans_depth,method,host,uri,referrer,version,user_agent,origin,request_body_len,response_body_len,status_code,status_msg,info_code,info_msg,tags,username,password,proxied,orig_fuids,orig_filenames,orig_mime_types,resp_fuids,resp_filenames,resp_mime_types,traceparent,trace_id,span_id,tracestate"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "http"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-ssl
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_ssl:
+          include: [/opt/zeek/logs/current/ssl.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,cipher,curve,server_name,resumed,last_alert,next_protocol,established,cert_chain_fuids,client_cert_chain_fuids,subject,issuer,client_subject,client_issuer,ja3,ja3s,validation_status"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "ssl"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-files
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_files:
+          include: [/opt/zeek/logs/current/files.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,fuid,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,source,depth,analyzers,mime_type,filename,duration,local_orig,is_orig,seen_bytes,total_bytes,missing_bytes,overflow_bytes,timedout,parent_fuid,md5,sha1,sha256,extracted,extracted_cutoff,extracted_size"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "files"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-ssh
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_ssh:
+          include: [/opt/zeek/logs/current/ssh.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,auth_success,auth_attempts,direction,client,server,cipher_alg,mac_alg,compression_alg,kex_alg,host_key_alg,host_key,hasshVersion,hassh,hasshServer,cshka,hasshAlgorithms,sshka,hasshServerAlgorithms"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "ssh"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-notice
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_notice:
+          include: [/opt/zeek/logs/current/notice.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,fuid,file_mime_type,file_desc,proto,note,msg,sub,src,dst,p,n,peer_descr,actions,email_dest,suppress_for,remote_location.country_code,remote_location.region,remote_location.city,remote_location.latitude,remote_location.longitude"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "notice"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-weird
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_weird:
+          include: [/opt/zeek/logs/current/weird.log]
+          include_file_name: false
+          operators:
+            - type: filter
+              expr: 'body matches "^#"'
+            - type: csv_parser
+              delimiter: "\t"
+              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,name,addl,notice,peer,source"
+            - type: time_parser
+              parse_from: attributes.ts
+              layout_type: epoch
+              layout: "s"
+            - type: add
+              field: attributes.zeek_log_type
+              value: "weird"
+
+---
+apiVersion: bindplane.observiq.com/v1
+kind: Source
+metadata:
+  name: zeek-json
+spec:
+  type: custom:1
+  parameters:
+    - name: telemetry_types
+      value: [Logs]
+    - name: configuration
+      value: |
+        filelog/zeek_json:
+          include: [/opt/zeek/logs/current/json/*.log]
+          include_file_name: true
+          operators:
+            - type: json_parser
+              timestamp:
+                parse_from: attributes.ts
+                layout_type: epoch
+                layout: "s"
+            - type: regex_parser
+              parse_from: attributes["log.file.name"]
+              regex: '^(?P<zeek_log_type>[^.]+)\.log$'
+              parse_to: attributes
+              on_error: drop_quiet
+
+---
+# ── Configuration ─────────────────────────────────────────────────────────────
+
+apiVersion: bindplane.observiq.com/v2
+kind: Configuration
+metadata:
+  name: zeek-logs
+  labels:
+    configuration: zeek-logs
+    platform: zeek
+spec:
+  sources:
+    - id: s-conn
+      name: zeek-conn:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - processors/p-conn-enrich
+              - destinations/d-dynatrace
+
+    - id: s-dns
+      name: zeek-dns:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - processors/p-dns-enrich
+              - destinations/d-dynatrace
+
+    - id: s-http
+      name: zeek-http:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - processors/p-http-enrich
+              - destinations/d-dynatrace
+
+    - id: s-ssl
+      name: zeek-ssl:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - processors/p-ssl-enrich
+              - destinations/d-dynatrace
+
+    - id: s-files
+      name: zeek-files:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - destinations/d-dynatrace
+
+    - id: s-ssh
+      name: zeek-ssh:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - destinations/d-dynatrace
+
+    - id: s-notice
+      name: zeek-notice:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - processors/p-notice-severity
+              - destinations/d-dynatrace
+
+    - id: s-weird
+      name: zeek-weird:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - processors/p-notice-severity
+              - destinations/d-dynatrace
+
+    - id: s-json
+      name: zeek-json:1
+      routes:
+        logs:
+          - id: "0"
+            components:
+              - processors/p-resource
+              - processors/p-semantic
+              - processors/p-conn-enrich
+              - processors/p-dns-enrich
+              - processors/p-http-enrich
+              - processors/p-ssl-enrich
+              - processors/p-notice-severity
+              - destinations/d-dynatrace
+
+  processors:
+    - id: p-resource
+      name: zeek-resource:1
+    - id: p-semantic
+      name: zeek-semantic:1
+    - id: p-conn-enrich
+      name: zeek-conn-enrich:1
+    - id: p-dns-enrich
+      name: zeek-dns-enrich:1
+    - id: p-http-enrich
+      name: zeek-http-enrich:1
+    - id: p-ssl-enrich
+      name: zeek-ssl-enrich:1
+    - id: p-notice-severity
+      name: zeek-notice-severity:1
+
+  destinations:
+    - id: d-dynatrace
+      name: Dynatrace-Kgu:5
+
+  selector:
+    matchLabels:
+      configuration: zeek-logs
