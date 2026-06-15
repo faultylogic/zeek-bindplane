@@ -50,7 +50,8 @@ receivers:
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,trans_depth,method,host,uri,referrer,version,user_agent,origin,request_body_len,response_body_len,status_code,status_msg,info_code,info_msg,tags,username,password,proxied,orig_fuids,orig_filenames,orig_mime_types,resp_fuids,resp_filenames,resp_mime_types"
+        # traceparent/trace_id/span_id/tracestate appended by zeek-scripts/traceparent.zeek
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,trans_depth,method,host,uri,referrer,version,user_agent,origin,request_body_len,response_body_len,status_code,status_msg,info_code,info_msg,tags,username,password,proxied,orig_fuids,orig_filenames,orig_mime_types,resp_fuids,resp_filenames,resp_mime_types,traceparent,trace_id,span_id,tracestate"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
@@ -453,6 +454,10 @@ processors:
           - set(attributes["user_agent.original"], attributes["user_agent"]) where attributes["user_agent"] != nil
           - set(attributes["http.request.body.size"], Int(attributes["request_body_len"])) where attributes["request_body_len"] != nil
           - set(attributes["http.response.body.size"], Int(attributes["response_body_len"])) where attributes["response_body_len"] != nil
+          # Promote W3C traceparent fields (requires zeek-scripts/traceparent.zeek on the sensor)
+          # traceparent format: 00-{32hex trace_id}-{16hex span_id}-{2hex flags}
+          - set(span_id, SpanID(attributes["span_id"])) where attributes["span_id"] != nil and attributes["span_id"] != ""
+          - set(trace_id, TraceID(attributes["trace_id"])) where attributes["trace_id"] != nil and attributes["trace_id"] != ""
 
   # ── Zeek ssl.log specific enrichment ──────────────────────────────────────
   transform/zeek_ssl_enrich:

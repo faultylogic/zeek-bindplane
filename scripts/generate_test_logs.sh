@@ -44,9 +44,9 @@ cat > "$OUT/http.log" <<EOF
 #unset_field	-
 #path	http
 #open	$(date -u +%Y-%m-%d-%H-%M-%S)
-#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	trans_depth	method	host	uri	referrer	version	user_agent	origin	request_body_len	response_body_len	status_code	status_msg	info_code	info_msg	tags	username	password	proxied	orig_fuids	orig_filenames	orig_mime_types	resp_fuids	resp_filenames	resp_mime_types
-#types	time	string	addr	port	addr	port	count	string	string	string	string	string	string	string	count	count	count	string	count	string	set[enum]	string	string	set[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]
-${NOW}.001000	CxQf1z3RkTyUvW2pN	192.168.1.50	443	203.0.113.5	80	1	GET	example.com	/index.html	-	1.1	Mozilla/5.0	-	0	1256	200	OK	-	-	(empty)	-	-	-	-	-	-	FzxnDm2pLvRqSt1wY	-	text/html
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	trans_depth	method	host	uri	referrer	version	user_agent	origin	request_body_len	response_body_len	status_code	status_msg	info_code	info_msg	tags	username	password	proxied	orig_fuids	orig_filenames	orig_mime_types	resp_fuids	resp_filenames	resp_mime_types	traceparent	trace_id	span_id	tracestate
+#types	time	string	addr	port	addr	port	count	string	string	string	string	string	string	string	count	count	count	string	count	string	set[enum]	string	string	set[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]	string	string	string	string
+${NOW}.001000	CxQf1z3RkTyUvW2pN	192.168.1.50	443	203.0.113.5	80	1	GET	example.com	/index.html	-	1.1	Mozilla/5.0	-	0	1256	200	OK	-	-	(empty)	-	-	-	-	-	-	FzxnDm2pLvRqSt1wY	-	text/html	00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01	4bf92f3577b34da6a3ce929d0e0e4736	00f067aa0ba902b7	-
 EOF
 
 # ── ssl.log ───────────────────────────────────────────────────────────────
