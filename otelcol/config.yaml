@@ -402,6 +402,25 @@ receivers:
         field: attributes.zeek_log_type
         value: "capture_loss"
 
+  # ── JSON format — single receiver for all log types ──────────────────────
+  # Zeek JSON logs land in a separate directory (configured via json-logs policy).
+  # json_parser picks up every field automatically; log type is extracted from
+  # the filename so the same conditional OTTL transforms handle enrichment.
+  filelog/zeek_json:
+    include: [/opt/zeek/logs/current/json/*.log]
+    include_file_name: true
+    operators:
+      - type: json_parser
+        timestamp:
+          parse_from: attributes.ts
+          layout_type: epoch
+          layout: "s"
+      - type: regex_parser
+        parse_from: attributes["log.file.name"]
+        regex: '^(?P<zeek_log_type>[^.]+)\.log$'
+        parse_to: attributes
+        on_error: drop_quiet
+
 processors:
 
   # ── Semantic field mapping via OTTL ───────────────────────────────────────
@@ -648,4 +667,22 @@ service:
     logs/zeek_capture_loss:
       receivers: [filelog/zeek_capture_loss]
       processors: [memory_limiter, resource/zeek, transform/zeek_semantic, batch]
+      exporters: [otlphttp/bindplane]
+
+    # ── JSON pipeline — one pipeline handles all log types ────────────────────
+    # All conditional transforms check zeek_log_type so each record only gets
+    # enriched by the block that matches its log type.
+    logs/zeek_json:
+      receivers: [filelog/zeek_json]
+      processors:
+        - memory_limiter
+        - resource/zeek
+        - transform/zeek_semantic
+        - transform/zeek_conn_enrich
+        - transform/zeek_dns_enrich
+        - transform/zeek_http_enrich
+        - transform/zeek_ssl_enrich
+        - transform/zeek_notice_severity
+        - transform/zeek_weird_severity
+        - batch
       exporters: [otlphttp/bindplane]

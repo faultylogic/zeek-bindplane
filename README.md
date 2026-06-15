@@ -53,6 +53,23 @@ Zeek sensor
   Dynatrace
 ```
 
+## JSON format
+
+Enable JSON output on the Zeek sensor by adding to `/opt/zeek/share/zeek/site/local.zeek`:
+
+```zeek
+@load policy/tuning/json-logs
+redef LogAscii::use_json = T;
+```
+
+By default Zeek writes JSON logs to the same path as TSV. To keep them separate (recommended so both formats can run simultaneously), configure Zeek to write JSON logs to a subdirectory:
+
+```zeek
+redef Log::default_rotation_dir = "/opt/zeek/logs/current/json";
+```
+
+The `filelog/zeek_json` receiver in `otelcol/config.yaml` reads from `/opt/zeek/logs/current/json/*.log`. It uses a single `json_parser` that picks up all fields automatically, then a `regex_parser` extracts the log type from the filename (`conn.log` → `zeek_log_type = conn`). All the same conditional OTTL enrichment transforms run — each only fires on its matching `zeek_log_type`.
+
 ## Key design decisions
 
 **One receiver per log type** — Zeek TSV headers are fixed per file so we hardcode `csv_parser` headers. Avoids runtime header detection complexity and is much faster than regex-based parsing.

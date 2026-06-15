@@ -75,5 +75,33 @@ cat > "$OUT/notice.log" <<EOF
 ${NOW}.003000	-	10.0.0.5	-	-	-	-	-	-	-	Scan::Port_Scan	10.0.0.5 scanned at least 15 unique ports	-	10.0.0.5	-	-	15	-	Notice::ACTION_LOG	(empty)	3600.000000	-	-	-	-	-
 EOF
 
-echo "Test logs written to $OUT"
-echo "Update otelcol/config.yaml include paths to $OUT/*.log to test locally."
+# ── JSON format fixtures ──────────────────────────────────────────────────
+JOUT="$OUT/json"
+mkdir -p "$JOUT"
+
+cat > "$JOUT/conn.log" <<EOF
+{"ts":${NOW}.000000,"uid":"CmXA7H2p8TkSmQ3JE","id.orig_h":"10.0.0.1","id.orig_p":52341,"id.resp_h":"8.8.8.8","id.resp_p":53,"proto":"udp","service":"dns","duration":0.001234,"orig_bytes":45,"resp_bytes":120,"conn_state":"SF","local_orig":true,"local_resp":false,"missed_bytes":0,"history":"Dd","orig_pkts":1,"orig_ip_bytes":73,"resp_pkts":1,"resp_ip_bytes":148}
+{"ts":${NOW}.001000,"uid":"CxQf1z3RkTyUvW2pN","id.orig_h":"192.168.1.50","id.orig_p":443,"id.resp_h":"203.0.113.5","id.resp_p":8080,"proto":"tcp","service":"http","duration":2.345678,"orig_bytes":1024,"resp_bytes":4096,"conn_state":"SF","local_orig":true,"local_resp":false,"missed_bytes":0,"history":"ShADadFf","orig_pkts":8,"orig_ip_bytes":1320,"resp_pkts":12,"resp_ip_bytes":4700}
+EOF
+
+cat > "$JOUT/dns.log" <<EOF
+{"ts":${NOW}.000000,"uid":"CmXA7H2p8TkSmQ3JE","id.orig_h":"10.0.0.1","id.orig_p":52341,"id.resp_h":"8.8.8.8","id.resp_p":53,"proto":"udp","trans_id":12345,"rtt":0.001234,"query":"example.com","qclass":1,"qclass_name":"C_INTERNET","qtype":1,"qtype_name":"A","rcode":0,"rcode_name":"NOERROR","AA":false,"TC":false,"RD":true,"RA":true,"Z":0,"answers":["93.184.216.34"],"TTLs":[300.0],"rejected":false}
+EOF
+
+cat > "$JOUT/http.log" <<EOF
+{"ts":${NOW}.001000,"uid":"CxQf1z3RkTyUvW2pN","id.orig_h":"192.168.1.50","id.orig_p":443,"id.resp_h":"203.0.113.5","id.resp_p":80,"trans_depth":1,"method":"GET","host":"example.com","uri":"/index.html","version":"1.1","user_agent":"Mozilla/5.0","request_body_len":0,"response_body_len":1256,"status_code":200,"status_msg":"OK","tags":[],"resp_fuids":["FzxnDm2pLvRqSt1wY"],"resp_mime_types":["text/html"],"traceparent":"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span_id":"00f067aa0ba902b7"}
+EOF
+
+cat > "$JOUT/notice.log" <<EOF
+{"ts":${NOW}.003000,"note":"Scan::Port_Scan","msg":"10.0.0.5 scanned at least 15 unique ports","src":"10.0.0.5","n":15,"actions":["Notice::ACTION_LOG"],"suppress_for":3600.0}
+EOF
+
+cat > "$JOUT/weird.log" <<EOF
+{"ts":${NOW}.004000,"uid":"CwEabc1XyZpQrSt2vU","id.orig_h":"10.0.0.99","id.orig_p":12345,"id.resp_h":"10.0.0.1","id.resp_p":80,"name":"bad_TCP_checksum","source":"TCP"}
+EOF
+
+echo "TSV test logs written to $OUT"
+echo "JSON test logs written to $JOUT"
+echo ""
+echo "To test TSV:  update receivers include paths in otelcol/config.yaml to $OUT/*.log"
+echo "To test JSON: update filelog/zeek_json include path to $JOUT/*.log"
