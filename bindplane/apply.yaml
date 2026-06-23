@@ -156,19 +156,43 @@ spec:
         filelog/zeek_conn:
           include: [/opt/zeek/logs/current/conn.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,proto,service,duration,orig_bytes,resp_bytes,conn_state,local_orig,local_resp,missed_bytes,history,orig_pkts,orig_ip_bytes,resp_pkts,resp_ip_bytes,tunnel_parents"
+              header: "ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	service	duration	orig_bytes	resp_bytes	conn_state	local_orig	local_resp	missed_bytes	history	orig_pkts	orig_ip_bytes	resp_pkts	resp_ip_bytes	tunnel_parents"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "conn"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -185,19 +209,43 @@ spec:
         filelog/zeek_dns:
           include: [/opt/zeek/logs/current/dns.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,proto,trans_id,rtt,query,qclass,qclass_name,qtype,qtype_name,rcode,rcode_name,AA,TC,RD,RA,Z,answers,TTLs,rejected"
+              header: "ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	trans_id	rtt	query	qclass	qclass_name	qtype	qtype_name	rcode	rcode_name	AA	TC	RD	RA	Z	answers	TTLs	rejected"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "dns"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -214,19 +262,55 @@ spec:
         filelog/zeek_http:
           include: [/opt/zeek/logs/current/http.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,trans_depth,method,host,uri,referrer,version,user_agent,origin,request_body_len,response_body_len,status_code,status_msg,info_code,info_msg,tags,username,password,proxied,orig_fuids,orig_filenames,orig_mime_types,resp_fuids,resp_filenames,resp_mime_types,traceparent,trace_id,span_id,tracestate"
+              header: "ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	trans_depth	method	host	uri	referrer	version	user_agent	origin	request_body_len	response_body_len	status_code	status_msg	info_code	info_msg	tags	username	password	proxied	orig_fuids	orig_filenames	orig_mime_types	resp_fuids	resp_filenames	resp_mime_types	traceparent	trace_id	span_id	tracestate"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "http"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
+            - type: copy
+              from: attributes["method"]
+              to: attributes["http.request.method"]
+            - type: copy
+              from: attributes["uri"]
+              to: attributes["url.path"]
+            - type: copy
+              from: attributes["host"]
+              to: attributes["server.address"]
+            - type: copy
+              from: attributes["status_code"]
+              to: attributes["http.response.status_code"]
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -243,19 +327,49 @@ spec:
         filelog/zeek_ssl:
           include: [/opt/zeek/logs/current/ssl.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,cipher,curve,server_name,resumed,last_alert,next_protocol,established,cert_chain_fuids,client_cert_chain_fuids,subject,issuer,client_subject,client_issuer,ja3,ja3s,validation_status"
+              header: "ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	cipher	curve	server_name	resumed	last_alert	next_protocol	established	cert_chain_fuids	client_cert_chain_fuids	subject	issuer	client_subject	client_issuer	ja3	ja3s	validation_status"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "ssl"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
+            - type: copy
+              from: attributes["server_name"]
+              to: attributes["tls.server.certificate.subject"]
+            - type: copy
+              from: attributes["version"]
+              to: attributes["tls.protocol.version"]
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -272,19 +386,43 @@ spec:
         filelog/zeek_files:
           include: [/opt/zeek/logs/current/files.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,fuid,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,source,depth,analyzers,mime_type,filename,duration,local_orig,is_orig,seen_bytes,total_bytes,missing_bytes,overflow_bytes,timedout,parent_fuid,md5,sha1,sha256,extracted,extracted_cutoff,extracted_size"
+              header: "ts	fuid	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	source	depth	analyzers	mime_type	filename	duration	local_orig	is_orig	seen_bytes	total_bytes	missing_bytes	overflow_bytes	timedout	parent_fuid	md5	sha1	sha256	extracted	extracted_cutoff	extracted_size"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "files"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -301,19 +439,43 @@ spec:
         filelog/zeek_ssh:
           include: [/opt/zeek/logs/current/ssh.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,auth_success,auth_attempts,direction,client,server,cipher_alg,mac_alg,compression_alg,kex_alg,host_key_alg,host_key,hasshVersion,hassh,hasshServer,cshka,hasshAlgorithms,sshka,hasshServerAlgorithms"
+              header: "ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	auth_success	auth_attempts	direction	client	server	cipher_alg	mac_alg	compression_alg	kex_alg	host_key_alg	host_key	hasshVersion	hassh	hasshServer	cshka	hasshAlgorithms	sshka	hasshServerAlgorithms"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "ssh"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -330,19 +492,43 @@ spec:
         filelog/zeek_notice:
           include: [/opt/zeek/logs/current/notice.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,fuid,file_mime_type,file_desc,proto,note,msg,sub,src,dst,p,n,peer_descr,actions,email_dest,suppress_for,remote_location.country_code,remote_location.region,remote_location.city,remote_location.latitude,remote_location.longitude"
+              header: "ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	fuid	file_mime_type	file_desc	proto	note	msg	sub	src	dst	p	n	peer_descr	actions	email_dest	suppress_for	remote_location.country_code	remote_location.region	remote_location.city	remote_location.latitude	remote_location.longitude"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "notice"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -359,19 +545,43 @@ spec:
         filelog/zeek_weird:
           include: [/opt/zeek/logs/current/weird.log]
           include_file_name: false
+          start_at: beginning
           operators:
             - type: filter
               expr: 'body matches "^#"'
             - type: csv_parser
               delimiter: "\t"
-              header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,name,addl,notice,peer,source"
+              header: "ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	name	addl	notice	peer	source"
             - type: time_parser
               parse_from: attributes.ts
               layout_type: epoch
-              layout: "s"
+              layout: "s.us"
             - type: add
               field: attributes.zeek_log_type
               value: "weird"
+            - type: add
+              field: resource["service.name"]
+              value: "zeek"
+            - type: copy
+              from: attributes["id.orig_h"]
+              to: attributes["source.address"]
+              if: 'attributes["id.orig_h"] != nil'
+            - type: copy
+              from: attributes["id.resp_h"]
+              to: attributes["destination.address"]
+              if: 'attributes["id.resp_h"] != nil'
+            - type: copy
+              from: attributes["id.orig_p"]
+              to: attributes["source.port"]
+              if: 'attributes["id.orig_p"] != nil'
+            - type: copy
+              from: attributes["id.resp_p"]
+              to: attributes["destination.port"]
+              if: 'attributes["id.resp_p"] != nil'
+            - type: copy
+              from: attributes["proto"]
+              to: attributes["network.transport"]
+              if: 'attributes["proto"] != nil'  
 
 ---
 apiVersion: bindplane.observiq.com/v1
@@ -388,12 +598,13 @@ spec:
         filelog/zeek_json:
           include: [/opt/zeek/logs/current/json/*.log]
           include_file_name: true
+          start_at: beginning
           operators:
             - type: json_parser
               timestamp:
                 parse_from: attributes.ts
                 layout_type: epoch
-                layout: "s"
+                layout: "s.us"
             - type: regex_parser
               parse_from: attributes["log.file.name"]
               regex: '^(?P<zeek_log_type>[^.]+)\.log$'

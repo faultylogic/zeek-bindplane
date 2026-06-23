@@ -1,0 +1,308 @@
+{
+  "objectId": "vu9U3hXa3q0AAAABACNidWlsdGluOm9wZW5waXBlbGluZS5sb2dzLnBpcGVsaW5lcwAGdGVuYW50AAZ0ZW5hbnQAJDZmOTdkNmViLWI4ZjQtMzJiYS05OWY0LWE1MjM4M2I0OTZhNb7vVN4V2t6t",
+  "schemaId": "builtin:openpipeline.logs.pipelines",
+  "schemaVersion": "1.69",
+  "value": {
+    "customId": "pipeline_zeek_logs_5055",
+    "displayName": "zeek_logs",
+    "metadataList": [],
+    "routing": "routable",
+    "groupRole": "memberPipeline",
+    "processing": {
+      "processors": [
+        {
+          "id": "processor_Link_http.log_to_APM_span_via_traceparent_9698",
+          "enabled": true,
+          "description": "Link http.log to APM span via traceparent",
+          "type": "dql",
+          "matcher": "zeek_log_type == \"http\" and isNotNull(trace_id) and trace_id != \"-\"",
+          "dql": {
+            "script": "fieldsAdd dt.trace.id = trace_id\n| fieldsAdd dt.span.id = span_id\n| fieldsAdd url.full = concat(\"https://\", host, uri)\n| fieldsAdd http.request.method = method\n| fieldsAdd http.response.status_code = toLong(status_code)"
+          }
+        },
+        {
+          "id": "processor_Event_categorization_6336",
+          "enabled": true,
+          "description": "Event categorization",
+          "type": "dql",
+          "matcher": "isNotNull(zeek_log_type)",
+          "dql": {
+            "script": "fieldsAdd event.category = if(zeek_log_type == \"http\", \"web\",\n  else: if(zeek_log_type == \"ssh\", \"authentication\",\n  else: if(zeek_log_type == \"files\", \"file\",\n  else: if(zeek_log_type == \"notice\", \"intrusion_detection\",\n  else: \"network\"))))"
+          }
+        },
+        {
+          "id": "processor_Notice_Weird_severity_4124",
+          "enabled": true,
+          "description": "Notice/Weird severity",
+          "type": "dql",
+          "matcher": "zeek_log_type == \"notice\" or zeek_log_type == \"weird\"",
+          "dql": {
+            "script": "fieldsAdd loglevel = \"WARN\"\n| fieldsAdd zeek.alert.type = note\n| fieldsAdd zeek.alert.message = msg"
+          }
+        }
+      ]
+    },
+    "smartscapeNodeExtraction": {
+      "processors": [
+        {
+          "id": "processor_Zeek_network_host_9066",
+          "enabled": true,
+          "description": "Zeek network host",
+          "type": "smartscapeNode",
+          "matcher": "isNotNull(source.address) and source.address != \"-\"",
+          "smartscapeNode": {
+            "nodeType": "CUSTOM_ZEEK_HOST",
+            "nodeIdFieldName": "source.address",
+            "idComponents": [
+              {
+                "idComponent": "zeek",
+                "referencedFieldName": "source.address"
+              }
+            ],
+            "extractNode": true,
+            "nodeName": {
+              "type": "field",
+              "field": {
+                "sourceFieldName": "source.address"
+              }
+            },
+            "fieldsToExtract": [
+              {
+                "fieldName": "dt.security_context",
+                "referencedFieldName": "dt.security_context"
+              },
+              {
+                "fieldName": "dt.cost.product",
+                "referencedFieldName": "dt.cost.product"
+              },
+              {
+                "fieldName": "dt.cost.costcenter",
+                "referencedFieldName": "dt.cost.costcenter"
+              },
+              {
+                "fieldName": "ip_address",
+                "referencedFieldName": "source.address"
+              },
+              {
+                "fieldName": "is_local",
+                "referencedFieldName": "local_orig"
+              }
+            ],
+            "staticEdgesToExtract": []
+          }
+        },
+        {
+          "id": "processor_Zeek_destination_host_6452",
+          "enabled": true,
+          "description": "Zeek destination host",
+          "type": "smartscapeNode",
+          "matcher": "isNotNull(destination.address) and destination.address != \"-\"",
+          "smartscapeNode": {
+            "nodeType": "CUSTOM_ZEEK_HOST",
+            "nodeIdFieldName": "destination.address",
+            "idComponents": [
+              {
+                "idComponent": "zeek",
+                "referencedFieldName": "destination.address"
+              }
+            ],
+            "extractNode": true,
+            "nodeName": {
+              "type": "field",
+              "field": {
+                "sourceFieldName": "destination.address"
+              }
+            },
+            "fieldsToExtract": [
+              {
+                "fieldName": "dt.security_context",
+                "referencedFieldName": "dt.security_context"
+              },
+              {
+                "fieldName": "dt.cost.product",
+                "referencedFieldName": "dt.cost.product"
+              },
+              {
+                "fieldName": "dt.cost.costcenter",
+                "referencedFieldName": "dt.cost.costcenter"
+              },
+              {
+                "fieldName": "ip_address",
+                "referencedFieldName": "destination.address"
+              },
+              {
+                "fieldName": "is_local",
+                "referencedFieldName": "local_resp"
+              }
+            ],
+            "staticEdgesToExtract": []
+          }
+        },
+        {
+          "id": "processor_Zeek_DNS_server_8243",
+          "enabled": true,
+          "description": "Zeek DNS server",
+          "type": "smartscapeNode",
+          "matcher": "zeek_log_type == \"dns\" and isNotNull(destination.address)",
+          "smartscapeNode": {
+            "nodeType": "CUSTOM_ZEEK_HOST",
+            "nodeIdFieldName": "destination.address",
+            "idComponents": [
+              {
+                "idComponent": "zeek",
+                "referencedFieldName": "destination.address"
+              }
+            ],
+            "extractNode": true,
+            "nodeName": {
+              "type": "field",
+              "field": {
+                "sourceFieldName": "destination.address"
+              }
+            },
+            "fieldsToExtract": [
+              {
+                "fieldName": "dt.security_context",
+                "referencedFieldName": "dt.security_context"
+              },
+              {
+                "fieldName": "dt.cost.product",
+                "referencedFieldName": "dt.cost.product"
+              },
+              {
+                "fieldName": "dt.cost.costcenter",
+                "referencedFieldName": "dt.cost.costcenter"
+              },
+              {
+                "fieldName": "ip_address",
+                "referencedFieldName": "destination.address"
+              },
+              {
+                "fieldName": "is_local",
+                "referencedFieldName": "local_resp"
+              }
+            ],
+            "staticEdgesToExtract": []
+          }
+        },
+        {
+          "id": "processor_Zeek_HTTP_server__7800",
+          "enabled": true,
+          "description": "Zeek HTTP server ",
+          "type": "smartscapeNode",
+          "matcher": "zeek_log_type == \"http\" and isNotNull(host) and host != \"-\"",
+          "smartscapeNode": {
+            "nodeType": "CUSTOM_ZEEK_SERVICE",
+            "nodeIdFieldName": "host",
+            "idComponents": [
+              {
+                "idComponent": "zeek",
+                "referencedFieldName": "host"
+              }
+            ],
+            "extractNode": true,
+            "nodeName": {
+              "type": "field",
+              "field": {
+                "sourceFieldName": "host"
+              }
+            },
+            "fieldsToExtract": [
+              {
+                "fieldName": "dt.security_context",
+                "referencedFieldName": "dt.security_context"
+              },
+              {
+                "fieldName": "dt.cost.product",
+                "referencedFieldName": "dt.cost.product"
+              },
+              {
+                "fieldName": "dt.cost.costcenter",
+                "referencedFieldName": "dt.cost.costcenter"
+              }
+            ],
+            "staticEdgesToExtract": []
+          }
+        }
+      ]
+    },
+    "smartscapeEdgeExtraction": {
+      "processors": [
+        {
+          "id": "processor_Zeek_network_connection_4564",
+          "enabled": true,
+          "description": "Zeek network connection",
+          "type": "smartscapeEdge",
+          "matcher": "zeek_log_type == \"conn\" and isNotNull(source.address) and isNotNull(destination.address)",
+          "smartscapeEdge": {
+            "edgeType": "calls",
+            "sourceIdFieldName": "source.address",
+            "sourceType": "CUSTOM_ZEEK_HOST",
+            "targetIdFieldName": "destination.address",
+            "targetType": "CUSTOM_ZEEK_HOST"
+          }
+        },
+        {
+          "id": "processor_Zeek_HTTP_call_3289",
+          "enabled": true,
+          "description": "Zeek HTTP call",
+          "type": "smartscapeEdge",
+          "matcher": "zeek_log_type == \"http\" and isNotNull(source.address) and isNotNull(destination.address)",
+          "smartscapeEdge": {
+            "edgeType": "calls",
+            "sourceIdFieldName": "source.address",
+            "sourceType": "CUSTOM_ZEEK_HOST",
+            "targetIdFieldName": "destination.address",
+            "targetType": "CUSTOM_ZEEK_HOST"
+          }
+        },
+        {
+          "id": "processor_Zeek_SSH_session_6665",
+          "enabled": true,
+          "description": "Zeek SSH session",
+          "type": "smartscapeEdge",
+          "matcher": "zeek_log_type == \"ssh\" and isNotNull(source.address) and isNotNull(destination.address)",
+          "smartscapeEdge": {
+            "edgeType": "calls",
+            "sourceIdFieldName": "source.address",
+            "sourceType": "CUSTOM_ZEEK_HOST",
+            "targetIdFieldName": "destination.address",
+            "targetType": "CUSTOM_ZEEK_HOST"
+          }
+        }
+      ]
+    },
+    "dataExtraction": {
+      "processors": []
+    },
+    "davis": {
+      "processors": []
+    },
+    "metricExtraction": {
+      "processors": []
+    },
+    "securityContext": {
+      "processors": []
+    },
+    "costAllocation": {
+      "processors": []
+    },
+    "productAllocation": {
+      "processors": []
+    },
+    "storage": {
+      "processors": [
+        {
+          "id": "processor_zeek_default_bucket_8097",
+          "enabled": true,
+          "description": "zeek_default_bucket",
+          "type": "bucketAssignment",
+          "matcher": "true",
+          "bucketAssignment": {
+            "bucketName": "zeek_logs"
+          }
+        }
+      ]
+    }
+  }
+}

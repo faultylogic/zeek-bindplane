@@ -1,5 +1,8 @@
 ---
-# Test log files injected as a ConfigMap — simulates a Zeek sensor's log directory
+# Simulated Zeek log scenario — multi-hop trace correlation
+# trace_id: 4bf92f3577b34da6a3ce929d0e0e4736
+# span_id:  00f067aa0ba902b7
+# main uid: CgY3dX1bNKvmWpq2Z
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -13,9 +16,9 @@ data:
     #unset_field	-
     #path	conn
     #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	service	duration	orig_bytes	resp_bytes	conn_state	local_orig	local_resp	missed_bytes	history	orig_pkts	orig_ip_bytes	resp_pkts	resp_ip_bytes	tunnel_parents
-    #types	time	string	addr	port	addr	port	enum	string	interval	count	count	string	bool	bool	count	string	count	count	count	count	set[string]
-    1749999999.000000	CmXA7H2p8TkSmQ3JE	10.0.0.1	52341	8.8.8.8	53	udp	dns	0.001234	45	120	SF	T	F	0	Dd	1	73	1	148	-
-    1749999999.001000	CxQf1z3RkTyUvW2pN	192.168.1.50	443	203.0.113.5	8080	tcp	http	2.345678	1024	4096	SF	T	F	0	ShADadFf	8	1320	12	4700	-
+    1782234623.125000	CgY3dX1bNKvmWpq2Z	10.10.1.50	54321	203.0.113.10	443	tcp	http,ssl	1.423000	2148	8388	SF	T	F	0	ShADadFf	14	2576	20	9100	-
+    1782234628.000000	CsEfGh2iJkLmNo3pQ	10.10.1.50	55001	10.20.1.5	22	tcp	ssh	122.300000	4200	8800	SF	T	T	0	ShADadFf	240	15360	260	18400	-
+
   dns.log: |
     #separator \x09
     #set_separator	,
@@ -23,8 +26,9 @@ data:
     #unset_field	-
     #path	dns
     #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	trans_id	rtt	query	qclass	qclass_name	qtype	qtype_name	rcode	rcode_name	AA	TC	RD	RA	Z	answers	TTLs	rejected
-    #types	time	string	addr	port	addr	port	enum	count	interval	string	count	string	count	string	count	string	bool	bool	bool	bool	count	vector[string]	vector[interval]	bool
-    1749999999.000000	CmXA7H2p8TkSmQ3JE	10.0.0.1	52341	8.8.8.8	53	udp	12345	0.001234	example.com	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	93.184.216.34	300.000000	F
+    1782234623.000000	CdnsLookup4aBC5DE6	10.10.1.50	51234	192.168.1.1	53	udp	43210	0.002541	api.example.com	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	203.0.113.10	300.000000	F
+    1782234627.500000	CdnsLookup4aBC5DE6	10.10.1.50	51235	192.168.1.1	53	udp	43211	0.001832	jump.internal	1	C_INTERNET	1	A	0	NOERROR	F	F	T	T	0	10.20.1.5	60.000000	F
+
   http.log: |
     #separator \x09
     #set_separator	,
@@ -32,8 +36,35 @@ data:
     #unset_field	-
     #path	http
     #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	trans_depth	method	host	uri	referrer	version	user_agent	origin	request_body_len	response_body_len	status_code	status_msg	info_code	info_msg	tags	username	password	proxied	orig_fuids	orig_filenames	orig_mime_types	resp_fuids	resp_filenames	resp_mime_types	traceparent	trace_id	span_id	tracestate
-    #types	time	string	addr	port	addr	port	count	string	string	string	string	string	string	string	count	count	count	string	count	string	set[enum]	string	string	set[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]	vector[string]	string	string	string	string
-    1749999999.001000	CxQf1z3RkTyUvW2pN	192.168.1.50	443	203.0.113.5	80	1	GET	example.com	/index.html	-	1.1	Mozilla/5.0	-	0	1256	200	OK	-	-	(empty)	-	-	-	-	-	-	FzxnDm2pLvRqSt1wY	-	text/html	00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01	4bf92f3577b34da6a3ce929d0e0e4736	00f067aa0ba902b7	-
+    1782234623.250000	CgY3dX1bNKvmWpq2Z	10.10.1.50	54321	203.0.113.10	443	1	GET	api.example.com	/api/v1/sensor-data?id=drone-001	-	1.1	DroneSimulator/2.0 Java/21	-	0	4096	200	OK	-	-	(empty)	-	-	-	-	-	-	FrespBodyJson1	-	application/json	00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01	4bf92f3577b34da6a3ce929d0e0e4736	00f067aa0ba902b7	-
+
+  ssl.log: |
+    #separator \x09
+    #set_separator	,
+    #empty_field	(empty)
+    #unset_field	-
+    #path	ssl
+    #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	cipher	curve	server_name	resumed	last_alert	next_protocol	established	cert_chain_fuids	client_cert_chain_fuids	subject	issuer	client_subject	client_issuer	ja3	ja3s	validation_status
+    1782234623.175000	CgY3dX1bNKvmWpq2Z	10.10.1.50	54321	203.0.113.10	443	TLSv13	TLS_AES_256_GCM_SHA384	x25519	api.example.com	F	-	h2	T	Fcert1abc1234,Fcert2ghi5678	-	CN=api.example.com,O=Example Corp,C=US	CN=DigiCert TLS RSA SHA256 2020 CA1	-	-	e3c2a14b567890ab12cd34ef56789012	cdef1234abcd56789012cdef34567890	ok
+
+  files.log: |
+    #separator \x09
+    #set_separator	,
+    #empty_field	(empty)
+    #unset_field	-
+    #path	files
+    #fields	ts	fuid	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	source	depth	analyzers	mime_type	filename	duration	local_orig	is_orig	seen_bytes	total_bytes	missing_bytes	overflow_bytes	timedout	parent_fuid	md5	sha1	sha256	extracted	extracted_cutoff	extracted_size
+    1782234623.850000	FrespBodyJson1	CgY3dX1bNKvmWpq2Z	10.10.1.50	54321	203.0.113.10	443	HTTP	0	MD5,SHA1	application/json	-	0.600000	F	F	4096	4096	0	0	F	-	d41d8cd98f00b204e9800998ecf8427e	da39a3ee5e6b4b0d3255bfef95601890	-	F	0	0
+
+  ssh.log: |
+    #separator \x09
+    #set_separator	,
+    #empty_field	(empty)
+    #unset_field	-
+    #path	ssh
+    #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	version	auth_success	auth_attempts	direction	client	server	cipher_alg	mac_alg	compression_alg	kex_alg	host_key_alg	host_key	hasshVersion	hassh	hasshServer	cshka	hasshAlgorithms	sshka	hasshServerAlgorithms
+    1782234628.000000	CsEfGh2iJkLmNo3pQ	10.10.1.50	55001	10.20.1.5	22	2	T	1	INBOUND	OpenSSH_8.9p1 Ubuntu	OpenSSH_8.9p1	aes256-ctr	hmac-sha2-256	none	curve25519-sha256	ssh-ed25519	SHA256:abcDEF1234ghiJKL5678	2	a7b3c9d2e1f4g5h6	z8y7x6w5v4u3t2s1	curve25519-sha256,ecdh-sha2-nistp256	aes256-ctr,aes128-ctr	diffie-hellman-group14-sha256	aes256-ctr,aes192-ctr
+
   notice.log: |
     #separator \x09
     #set_separator	,
@@ -41,9 +72,16 @@ data:
     #unset_field	-
     #path	notice
     #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	fuid	file_mime_type	file_desc	proto	note	msg	sub	src	dst	p	n	peer_descr	actions	email_dest	suppress_for	remote_location.country_code	remote_location.region	remote_location.city	remote_location.latitude	remote_location.longitude
-    #types	time	string	addr	port	addr	port	string	string	string	enum	enum	string	string	addr	addr	port	count	string	set[enum]	set[string]	interval	string	string	string	double	double
-    1749999999.003000	-	10.0.0.5	-	-	-	-	-	-	-	Scan::Port_Scan	10.0.0.5 scanned at least 15 unique ports	-	10.0.0.5	-	-	15	-	Notice::ACTION_LOG	(empty)	3600.000000	-	-	-	-	-
+    1782234743.000000	-	10.10.1.99	-	-	-	-	-	-	-	Scan::Port_Scan	10.10.1.99 scanned at least 22 unique ports on 203.0.113.10	local scanner	10.10.1.99	203.0.113.10	-	22	-	Notice::ACTION_LOG	(empty)	3600.000000	-	-	-	-	-
 
+  weird.log: |
+    #separator \x09
+    #set_separator	,
+    #empty_field	(empty)
+    #unset_field	-
+    #path	weird
+    #fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	name	addl	notice	peer	source
+    1782234744.000000	CbadTcpVW234wxyz01	10.10.1.99	33445	203.0.113.10	80	RST_with_data	20 bytes	F	zeek	TCP
 ---
 apiVersion: apps/v1
 kind: Deployment
