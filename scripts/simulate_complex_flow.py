@@ -34,8 +34,8 @@ from typing import Optional
 # ── Config ───────────────────────────────────────────────────────────────────────
 DT_ENDPOINT = os.environ.get("DT_ENDPOINT", "https://kgu1516h.sprint.dynatracelabs.com/api/v2/otlp/v1/traces")
 API_TOKEN   = os.environ.get("DT_API_TOKEN", "<your-dt-api-token>")
-PAPERBACK   = os.environ.get("ZEEK_HOST", "ben@192.168.1.97")
-SSH_KEY     = os.environ.get("ZEEK_SSH_KEY", "/Users/benjamin.goulet/.ssh/id_ed25519")
+ZEEK_HOST   = os.environ.get("ZEEK_HOST", "")          # leave blank to run kubectl locally
+SSH_KEY     = os.environ.get("ZEEK_SSH_KEY", "")
 KUBECTL     = os.environ.get("KUBECTL_PATH", "/home/linuxbrew/.linuxbrew/bin/kubectl")
 NAMESPACE   = os.environ.get("ZEEK_NAMESPACE", "bindplane-agent")
 
@@ -493,6 +493,18 @@ def build_configmap(ts: str) -> dict:
 
 # ── Infrastructure helpers ───────────────────────────────────────────────────────
 
+def _run(cmd: str) -> subprocess.CompletedProcess:
+    """Run a shell command locally or via SSH depending on ZEEK_HOST."""
+    if ZEEK_HOST:
+        ssh = ["ssh", "-o", "StrictHostKeyChecking=no"]
+        if SSH_KEY:
+            ssh += ["-i", SSH_KEY]
+        ssh.append(ZEEK_HOST)
+        return subprocess.run(ssh + [cmd], capture_output=True, text=True)
+    else:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True)
+
+
 def update_configmap(data: dict) -> None:
     cm = {
         "apiVersion": "v1",
@@ -500,26 +512,17 @@ def update_configmap(data: dict) -> None:
         "metadata": {"name": "zeek-test-logs", "namespace": NAMESPACE},
         "data": data,
     }
-    # Base64-encode to avoid shell quoting issues with large JSON payloads
     cm_b64 = base64.b64encode(json.dumps(cm).encode()).decode()
-    cmd = f"echo {cm_b64} | base64 -d | {KUBECTL} apply -f -"
-    result = subprocess.run(
-        ["ssh", "-i", SSH_KEY, "-o", "StrictHostKeyChecking=no", PAPERBACK, cmd],
-        capture_output=True, text=True,
-    )
+    result = _run(f"echo {cm_b64} | base64 -d | {KUBECTL} apply -f -")
     if result.returncode != 0:
         raise RuntimeError(f"kubectl apply failed:\n{result.stderr}")
     print(f"  ConfigMap → {result.stdout.strip()}")
 
 
 def restart_agent() -> None:
-    cmd = (
+    result = _run(
         f"{KUBECTL} rollout restart deployment/zeekflow-agent -n {NAMESPACE} && "
         f"{KUBECTL} rollout status deployment/zeekflow-agent -n {NAMESPACE} --timeout=60s"
-    )
-    result = subprocess.run(
-        ["ssh", "-i", SSH_KEY, "-o", "StrictHostKeyChecking=no", PAPERBACK, cmd],
-        capture_output=True, text=True,
     )
     print(f"  Agent restart → {result.stdout.strip()}")
     if result.returncode != 0:
