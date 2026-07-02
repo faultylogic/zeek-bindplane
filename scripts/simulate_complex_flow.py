@@ -32,12 +32,12 @@ import urllib.request
 from typing import Optional
 
 # ── Config ───────────────────────────────────────────────────────────────────────
-DT_ENDPOINT = "https://kgu1516h.sprint.dynatracelabs.com/api/v2/otlp/v1/traces"
+DT_ENDPOINT = os.environ.get("DT_ENDPOINT", "https://kgu1516h.sprint.dynatracelabs.com/api/v2/otlp/v1/traces")
 API_TOKEN   = os.environ.get("DT_API_TOKEN", "<your-dt-api-token>")
-PAPERBACK   = "ben@192.168.1.97"
-SSH_KEY     = "/Users/benjamin.goulet/.ssh/id_ed25519"
-KUBECTL     = "/home/linuxbrew/.linuxbrew/bin/kubectl"
-NAMESPACE   = "bindplane-agent"
+PAPERBACK   = os.environ.get("ZEEK_HOST", "ben@192.168.1.97")
+SSH_KEY     = os.environ.get("ZEEK_SSH_KEY", "/Users/benjamin.goulet/.ssh/id_ed25519")
+KUBECTL     = os.environ.get("KUBECTL_PATH", "/home/linuxbrew/.linuxbrew/bin/kubectl")
+NAMESPACE   = os.environ.get("ZEEK_NAMESPACE", "bindplane-agent")
 
 # ── Trace ────────────────────────────────────────────────────────────────────────
 TRACE_ID = "d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9"
