@@ -7,73 +7,85 @@ receivers:
 
   # ── conn.log ──────────────────────────────────────────────────────────────
   filelog/zeek_conn:
-    include: [/opt/zeek/logs/current/conn.log]
+    include: [/opt/zeek/logs/current/conn*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,proto,service,duration,orig_bytes,resp_bytes,conn_state,local_orig,local_resp,missed_bytes,history,orig_pkts,orig_ip_bytes,resp_pkts,resp_ip_bytes,tunnel_parents"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,proto,service,duration,orig_bytes,resp_bytes,conn_state,local_orig,local_resp,missed_bytes,history,orig_pkts,orig_ip_bytes,resp_pkts,resp_ip_bytes,tunnel_parents"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "conn"
 
   # ── dns.log ───────────────────────────────────────────────────────────────
   filelog/zeek_dns:
-    include: [/opt/zeek/logs/current/dns.log]
+    include: [/opt/zeek/logs/current/dns*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,proto,trans_id,rtt,query,qclass,qclass_name,qtype,qtype_name,rcode,rcode_name,AA,TC,RD,RA,Z,answers,TTLs,rejected"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,proto,trans_id,rtt,query,qclass,qclass_name,qtype,qtype_name,rcode,rcode_name,AA,TC,RD,RA,Z,answers,TTLs,rejected"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "dns"
 
   # ── http.log ──────────────────────────────────────────────────────────────
   filelog/zeek_http:
-    include: [/opt/zeek/logs/current/http.log]
+    include: [/opt/zeek/logs/current/http*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
+        on_error: send
         # traceparent/trace_id/span_id/tracestate appended by zeek-scripts/traceparent.zeek
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,trans_depth,method,host,uri,referrer,version,user_agent,origin,request_body_len,response_body_len,status_code,status_msg,info_code,info_msg,tags,username,password,proxied,orig_fuids,orig_filenames,orig_mime_types,resp_fuids,resp_filenames,resp_mime_types,traceparent,trace_id,span_id,tracestate"
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,trans_depth,method,host,uri,referrer,version,user_agent,origin,request_body_len,response_body_len,status_code,status_msg,info_code,info_msg,tags,username,password,proxied,orig_fuids,orig_filenames,orig_mime_types,resp_fuids,resp_filenames,resp_mime_types,traceparent,trace_id,span_id,tracestate"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "http"
 
   # ── ssl.log ───────────────────────────────────────────────────────────────
   filelog/zeek_ssl:
-    include: [/opt/zeek/logs/current/ssl.log]
+    include: [/opt/zeek/logs/current/ssl*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,cipher,curve,server_name,resumed,last_alert,next_protocol,established,cert_chain_fuids,client_cert_chain_fuids,subject,issuer,client_subject,client_issuer,ja3,ja3s,validation_status"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,version,cipher,curve,server_name,resumed,last_alert,next_protocol,established,cert_chain_fuids,client_cert_chain_fuids,subject,issuer,client_subject,client_issuer,ja3,ja3s,validation_status"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "ssl"
@@ -98,72 +110,84 @@ receivers:
 
   # ── files.log ─────────────────────────────────────────────────────────────
   filelog/zeek_files:
-    include: [/opt/zeek/logs/current/files.log]
+    include: [/opt/zeek/logs/current/files*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,fuid,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,source,depth,analyzers,mime_type,filename,duration,local_orig,is_orig,seen_bytes,total_bytes,missing_bytes,overflow_bytes,timedout,parent_fuid,md5,sha1,sha256,extracted,extracted_cutoff,extracted_size"
+        on_error: send
+        header: "ts,fuid,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,source,depth,analyzers,mime_type,filename,duration,local_orig,is_orig,seen_bytes,total_bytes,missing_bytes,overflow_bytes,timedout,parent_fuid,md5,sha1,sha256,extracted,extracted_cutoff,extracted_size"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "files"
 
   # ── ssh.log ───────────────────────────────────────────────────────────────
   filelog/zeek_ssh:
-    include: [/opt/zeek/logs/current/ssh.log]
+    include: [/opt/zeek/logs/current/ssh*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,auth_success,auth_attempts,direction,client,server,cipher_alg,mac_alg,compression_alg,kex_alg,host_key_alg,host_key,hasshVersion,hassh,hasshServer,cshka,hasshAlgorithms,sshka,hasshServerAlgorithms"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,version,auth_success,auth_attempts,direction,client,server,cipher_alg,mac_alg,compression_alg,kex_alg,host_key_alg,host_key,hasshVersion,hassh,hasshServer,cshka,hasshAlgorithms,sshka,hasshServerAlgorithms"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "ssh"
 
   # ── ftp.log ───────────────────────────────────────────────────────────────
   filelog/zeek_ftp:
-    include: [/opt/zeek/logs/current/ftp.log]
+    include: [/opt/zeek/logs/current/ftp*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,user,password,command,arg,mime_type,file_size,reply_code,reply_msg,data_channel.passive,data_channel.orig_h,data_channel.resp_h,data_channel.resp_p,fuid"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,user,password,command,arg,mime_type,file_size,reply_code,reply_msg,data_channel.passive,data_channel.orig_h,data_channel.resp_h,data_channel.resp_p,fuid"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "ftp"
 
   # ── smtp.log ──────────────────────────────────────────────────────────────
   filelog/zeek_smtp:
-    include: [/opt/zeek/logs/current/smtp.log]
+    include: [/opt/zeek/logs/current/smtp*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,trans_depth,helo,mailfrom,rcptto,date,from,to,cc,reply_to,msg_id,in_reply_to,subject,x_originating_ip,first_received,second_received,last_reply,path,user_agent,tls,fuids,is_webmail"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,trans_depth,helo,mailfrom,rcptto,date,from,to,cc,reply_to,msg_id,in_reply_to,subject,x_originating_ip,first_received,second_received,last_reply,path,user_agent,tls,fuids,is_webmail"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "smtp"
@@ -188,90 +212,105 @@ receivers:
 
   # ── ntp.log ───────────────────────────────────────────────────────────────
   filelog/zeek_ntp:
-    include: [/opt/zeek/logs/current/ntp.log]
+    include: [/opt/zeek/logs/current/ntp*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,mode,stratum,poll,precision,root_delay,root_disp,ref_id,ref_time,org_time,rec_time,xmt_time,num_exts"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,version,mode,stratum,poll,precision,root_delay,root_disp,ref_id,ref_time,org_time,rec_time,xmt_time,num_exts"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "ntp"
 
   # ── rdp.log ───────────────────────────────────────────────────────────────
   filelog/zeek_rdp:
-    include: [/opt/zeek/logs/current/rdp.log]
+    include: [/opt/zeek/logs/current/rdp*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,cookie,result,security_protocol,client_channels,keyboard_layout,client_build,client_name,client_dig_product_id,desktop_width,desktop_height,requested_color_depth,cert_type,cert_count,cert_permanent,encryption_level,encryption_method"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,cookie,result,security_protocol,client_channels,keyboard_layout,client_build,client_name,client_dig_product_id,desktop_width,desktop_height,requested_color_depth,cert_type,cert_count,cert_permanent,encryption_level,encryption_method"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "rdp"
 
   # ── tunnel.log ────────────────────────────────────────────────────────────
   filelog/zeek_tunnel:
-    include: [/opt/zeek/logs/current/tunnel.log]
+    include: [/opt/zeek/logs/current/tunnel*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,tunnel_type,action"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,tunnel_type,action"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "tunnel"
 
   # ── weird.log ─────────────────────────────────────────────────────────────
   filelog/zeek_weird:
-    include: [/opt/zeek/logs/current/weird.log]
+    include: [/opt/zeek/logs/current/weird*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,name,addl,notice,peer,source"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,name,addl,notice,peer,source"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "weird"
 
   # ── notice.log ────────────────────────────────────────────────────────────
   filelog/zeek_notice:
-    include: [/opt/zeek/logs/current/notice.log]
+    include: [/opt/zeek/logs/current/notice*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,fuid,file_mime_type,file_desc,proto,note,msg,sub,src,dst,p,n,peer_descr,actions,email_dest,suppress_for,remote_location.country_code,remote_location.region,remote_location.city,remote_location.latitude,remote_location.longitude"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,fuid,file_mime_type,file_desc,proto,note,msg,sub,src,dst,p,n,peer_descr,actions,email_dest,suppress_for,remote_location.country_code,remote_location.region,remote_location.city,remote_location.latitude,remote_location.longitude"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "notice"
@@ -296,90 +335,105 @@ receivers:
 
   # ── kerberos.log ──────────────────────────────────────────────────────────
   filelog/zeek_kerberos:
-    include: [/opt/zeek/logs/current/kerberos.log]
+    include: [/opt/zeek/logs/current/kerberos*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,request_type,client,service,success,error_msg,from,till,cipher,forwardable,renewable,client_cert_subject,client_cert_fuid,server_cert_subject,server_cert_fuid"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,request_type,client,service,success,error_msg,from,till,cipher,forwardable,renewable,client_cert_subject,client_cert_fuid,server_cert_subject,server_cert_fuid"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "kerberos"
 
   # ── ntlm.log ──────────────────────────────────────────────────────────────
   filelog/zeek_ntlm:
-    include: [/opt/zeek/logs/current/ntlm.log]
+    include: [/opt/zeek/logs/current/ntlm*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,username,hostname,domainname,server_nb_computer_name,server_dns_computer_name,server_tree_name,success"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,username,hostname,domainname,server_nb_computer_name,server_dns_computer_name,server_tree_name,success"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "ntlm"
 
   # ── dce_rpc.log ───────────────────────────────────────────────────────────
   filelog/zeek_dce_rpc:
-    include: [/opt/zeek/logs/current/dce_rpc.log]
+    include: [/opt/zeek/logs/current/dce_rpc*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,rtt,named_pipe,endpoint,operation"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,rtt,named_pipe,endpoint,operation"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "dce_rpc"
 
   # ── ldap.log ──────────────────────────────────────────────────────────────
   filelog/zeek_ldap:
-    include: [/opt/zeek/logs/current/ldap.log]
+    include: [/opt/zeek/logs/current/ldap*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,message_id,version,opcode,result,matched_dn,diagnostic_message,object,argument"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,message_id,version,opcode,result,matched_dn,diagnostic_message,object,argument"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "ldap"
 
   # ── quic.log ──────────────────────────────────────────────────────────────
   filelog/zeek_quic:
-    include: [/opt/zeek/logs/current/quic.log]
+    include: [/opt/zeek/logs/current/quic*.log]
     include_file_name: false
+    start_at: beginning
     operators:
       - type: filter
         expr: 'body matches "^#"'
       - type: csv_parser
         delimiter: "\t"
-        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,version,client_initial_dcid,client_scid,server_scid,server_name,client_protocol,history"
+        on_error: send
+        header: "ts,uid,id.orig_h,id.orig_p,id.resp_h,id.resp_p,community_id,version,client_initial_dcid,client_scid,server_scid,server_name,client_protocol,history"
       - type: time_parser
         parse_from: attributes.ts
         layout_type: epoch
-        layout: "s"
+        layout: "s.us"
+        on_error: send
       - type: add
         field: attributes.zeek_log_type
         value: "quic"
