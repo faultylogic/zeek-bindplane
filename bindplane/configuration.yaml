@@ -15,7 +15,7 @@ spec:
       type: zeek_log
       parameters:
         - name: log_path
-          value: ["/opt/zeek/logs/current/conn.log"]
+          value: ["/opt/zeek/logs/current/conn*.log"]
         - name: log_type
           value: conn
 
@@ -23,7 +23,7 @@ spec:
       type: zeek_log
       parameters:
         - name: log_path
-          value: ["/opt/zeek/logs/current/dns.log"]
+          value: ["/opt/zeek/logs/current/dns*.log"]
         - name: log_type
           value: dns
 
@@ -31,7 +31,7 @@ spec:
       type: zeek_log
       parameters:
         - name: log_path
-          value: ["/opt/zeek/logs/current/http.log"]
+          value: ["/opt/zeek/logs/current/http*.log"]
         - name: log_type
           value: http
 
@@ -39,7 +39,7 @@ spec:
       type: zeek_log
       parameters:
         - name: log_path
-          value: ["/opt/zeek/logs/current/ssl.log"]
+          value: ["/opt/zeek/logs/current/ssl*.log"]
         - name: log_type
           value: ssl
 
@@ -47,7 +47,7 @@ spec:
       type: zeek_log
       parameters:
         - name: log_path
-          value: ["/opt/zeek/logs/current/files.log"]
+          value: ["/opt/zeek/logs/current/files*.log"]
         - name: log_type
           value: files
 
@@ -55,7 +55,7 @@ spec:
       type: zeek_log
       parameters:
         - name: log_path
-          value: ["/opt/zeek/logs/current/notice.log"]
+          value: ["/opt/zeek/logs/current/notice*.log"]
         - name: log_type
           value: notice
 
@@ -63,47 +63,11 @@ spec:
       type: zeek_log
       parameters:
         - name: log_path
-          value: ["/opt/zeek/logs/current/weird.log"]
+          value: ["/opt/zeek/logs/current/weird*.log"]
         - name: log_type
           value: weird
 
-  processors:
-    - name: zeek-transform
-      type: ottl_transform
-      parameters:
-        - name: log_statements
-          value:
-            # ── Common 5-tuple → OTel semantic conventions ────────────────────
-            - set(attributes["network.transport"], attributes["proto"]) where attributes["proto"] != nil
-            - set(attributes["source.address"], attributes["id.orig_h"]) where attributes["id.orig_h"] != nil
-            - set(attributes["source.port"], Int(attributes["id.orig_p"])) where attributes["id.orig_p"] != nil
-            - set(attributes["destination.address"], attributes["id.resp_h"]) where attributes["id.resp_h"] != nil
-            - set(attributes["destination.port"], Int(attributes["id.resp_p"])) where attributes["id.resp_p"] != nil
-            # Normalize Zeek "-" unset sentinel to empty
-            - replace_all_patterns(attributes, "value", "^-$", "")
-            # ── conn.log specific ─────────────────────────────────────────────
-            - set(attributes["network.bytes"], Int(attributes["orig_bytes"]) + Int(attributes["resp_bytes"])) where attributes["zeek_log_type"] == "conn" and attributes["orig_bytes"] != nil and attributes["resp_bytes"] != nil
-            # ── dns.log specific ──────────────────────────────────────────────
-            - set(attributes["dns.question.name"], attributes["query"]) where attributes["zeek_log_type"] == "dns" and attributes["query"] != nil
-            - set(attributes["dns.question.type"], attributes["qtype_name"]) where attributes["zeek_log_type"] == "dns"
-            - set(attributes["dns.response_code"], attributes["rcode_name"]) where attributes["zeek_log_type"] == "dns"
-            # ── http.log specific ─────────────────────────────────────────────
-            - set(attributes["http.request.method"], attributes["method"]) where attributes["zeek_log_type"] == "http"
-            - set(attributes["http.response.status_code"], Int(attributes["status_code"])) where attributes["zeek_log_type"] == "http" and attributes["status_code"] != nil
-            - set(attributes["user_agent.original"], attributes["user_agent"]) where attributes["zeek_log_type"] == "http"
-            # ── ssl.log specific ──────────────────────────────────────────────
-            - set(attributes["tls.version"], attributes["version"]) where attributes["zeek_log_type"] == "ssl"
-            - set(attributes["tls.cipher"], attributes["cipher"]) where attributes["zeek_log_type"] == "ssl"
-            - set(attributes["server.address"], attributes["server_name"]) where attributes["zeek_log_type"] == "ssl"
-            # ── notice/weird: mark as warnings ────────────────────────────────
-            - set(severity_number, SEVERITY_NUMBER_WARN) where attributes["zeek_log_type"] == "notice" or attributes["zeek_log_type"] == "weird"
-
   destinations:
     # HTTP OTLP on port 4317 — matches drone-simulator's BindPlane instance
-    - name: bindplane-otlp
-      type: otlphttp
-      parameters:
-        - name: endpoint
-          value: "http://192.168.1.190:4317"
-        - name: service_name
-          value: "zeek"
+    - name: zeek-gateway
+      type: bindplane_gateway

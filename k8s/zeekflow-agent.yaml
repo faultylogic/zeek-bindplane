@@ -203,5 +203,4 @@ spec:
         - name: config
           emptyDir: {}
         - name: zeek-logs
-          configMap:
-            name: zeek-test-logs
+          emptyDir: {}

@@ -154,7 +154,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_conn:
-          include: [/opt/zeek/logs/current/conn.log]
+          include: [/opt/zeek/logs/current/conn*.log]
           include_file_name: false
           start_at: beginning
           operators:
@@ -207,7 +207,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_dns:
-          include: [/opt/zeek/logs/current/dns.log]
+          include: [/opt/zeek/logs/current/dns*.log]
           include_file_name: false
           start_at: beginning
           operators:
@@ -260,7 +260,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_http:
-          include: [/opt/zeek/logs/current/http.log]
+          include: [/opt/zeek/logs/current/http*.log]
           include_file_name: false
           start_at: beginning
           operators:
@@ -325,7 +325,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_ssl:
-          include: [/opt/zeek/logs/current/ssl.log]
+          include: [/opt/zeek/logs/current/ssl*.log]
           include_file_name: false
           start_at: beginning
           operators:
@@ -384,7 +384,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_files:
-          include: [/opt/zeek/logs/current/files.log]
+          include: [/opt/zeek/logs/current/files*.log]
           include_file_name: false
           start_at: beginning
           operators:
@@ -437,7 +437,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_ssh:
-          include: [/opt/zeek/logs/current/ssh.log]
+          include: [/opt/zeek/logs/current/ssh*.log]
           include_file_name: false
           start_at: beginning
           operators:
@@ -490,7 +490,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_notice:
-          include: [/opt/zeek/logs/current/notice.log]
+          include: [/opt/zeek/logs/current/notice*.log]
           include_file_name: false
           start_at: beginning
           operators:
@@ -543,7 +543,7 @@ spec:
     - name: configuration
       value: |
         filelog/zeek_weird:
-          include: [/opt/zeek/logs/current/weird.log]
+          include: [/opt/zeek/logs/current/weird*.log]
           include_file_name: false
           start_at: beginning
           operators:
